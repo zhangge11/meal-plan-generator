@@ -1,0 +1,2725 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Meal Planner Generator | 考研备考食谱生成器</title>
+  <meta name="description" content="面向两人备考场景的离线每日与每周食谱生成器，支持地中海风格、备选菜式、购物清单和备餐教程。" />
+  <style>
+    :root {
+      --bg: #f2f4f1;
+      --paper: #ffffff;
+      --ink: #23313d;
+      --muted: #66737d;
+      --line: #d8ded7;
+      --green: #237867;
+      --green-dark: #14594c;
+      --blue: #315f9b;
+      --orange: #c95f2d;
+      --yellow: #f0c85a;
+      --soft-green: #e7f1ec;
+      --soft-blue: #e8eef7;
+      --soft-orange: #f8ebe4;
+      --shadow: 0 10px 28px rgba(35, 49, 61, 0.09);
+      --radius: 8px;
+      font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--bg);
+      line-height: 1.55;
+      overflow-x: clip;
+    }
+
+    button,
+    input,
+    select,
+    textarea {
+      font: inherit;
+    }
+
+    .app {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 20px 24px 32px;
+    }
+
+    .topbar {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 20px;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .brand {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+    }
+
+    .mark {
+      width: 56px;
+      height: 56px;
+      border: 2px solid var(--green);
+      border-radius: var(--radius);
+      display: grid;
+      place-items: center;
+      background: var(--paper);
+      box-shadow: 6px 6px 0 rgba(201, 95, 45, 0.18);
+      flex: 0 0 auto;
+    }
+
+    .mark svg {
+      width: 34px;
+      height: 34px;
+      stroke: var(--green-dark);
+    }
+
+    .eyebrow {
+      margin: 0 0 4px;
+      color: var(--orange);
+      font-weight: 700;
+      font-size: 13px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 38px;
+      line-height: 1.08;
+      letter-spacing: 0;
+    }
+
+    .top-note {
+      max-width: 400px;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.8);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(300px, 340px) minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+      min-width: 0;
+    }
+
+    .panel,
+    .output,
+    .tutorial {
+      min-width: 0;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .panel {
+      position: sticky;
+      top: 16px;
+      padding: 18px;
+      max-height: calc(100vh - 160px);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      scrollbar-gutter: stable;
+      scrollbar-width: thin;
+      scrollbar-color: #9cb6ac transparent;
+    }
+
+    .panel::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    .panel::-webkit-scrollbar-thumb {
+      background: #9cb6ac;
+      border: 2px solid #fff;
+      border-radius: 8px;
+    }
+
+    .panel .section-title {
+      position: sticky;
+      top: -18px;
+      z-index: 3;
+      margin: -18px 0 14px;
+      padding: 17px 0 12px;
+      border-bottom: 1px solid var(--line);
+      background: var(--paper);
+    }
+
+    .panel h2,
+    .output h2,
+    .tutorial h2 {
+      margin: 0;
+      font-size: 20px;
+      line-height: 1.2;
+    }
+
+    .section-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .form-grid {
+      display: grid;
+      gap: 14px;
+    }
+
+    label {
+      display: block;
+      font-weight: 700;
+      font-size: 14px;
+      margin-bottom: 6px;
+    }
+
+    .hint {
+      margin: 5px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    input[type="number"],
+    select,
+    textarea {
+      width: 100%;
+      border: 1px solid #cbd4c4;
+      border-radius: var(--radius);
+      padding: 10px 11px;
+      color: var(--ink);
+      background: #fff;
+      min-height: 42px;
+    }
+
+    textarea {
+      min-height: 76px;
+      resize: vertical;
+    }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      border: 1px solid #cbd4c4;
+      border-radius: var(--radius);
+      overflow: hidden;
+      background: #fff;
+    }
+
+    .segmented label {
+      margin: 0;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .segmented input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .segmented span {
+      display: grid;
+      place-items: center;
+      min-height: 42px;
+      border-right: 1px solid #cbd4c4;
+      color: var(--muted);
+    }
+
+    .segmented label:last-child span {
+      border-right: 0;
+    }
+
+    .segmented input:checked + span {
+      color: #fff;
+      background: var(--green);
+    }
+
+    .check-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .check-item {
+      min-height: 38px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      border: 1px solid #d6ddcf;
+      border-radius: var(--radius);
+      padding: 8px;
+      background: #fbfcf8;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 13px;
+      margin: 0;
+    }
+
+    .check-item input {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--green);
+    }
+
+    .button-row {
+      display: grid;
+      grid-template-columns: 1fr 44px 44px;
+      gap: 8px;
+      position: sticky;
+      bottom: -18px;
+      z-index: 3;
+      margin: 2px 0 -18px;
+      padding: 12px 0 18px;
+      border-top: 1px solid var(--line);
+      background: var(--paper);
+    }
+
+    .btn {
+      border: 0;
+      border-radius: var(--radius);
+      min-height: 44px;
+      padding: 0 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      font-weight: 800;
+      color: #fff;
+      background: var(--green);
+    }
+
+    .btn:hover {
+      background: var(--green-dark);
+    }
+
+    .icon-btn {
+      width: 44px;
+      padding: 0;
+      color: var(--green-dark);
+      background: var(--soft-green);
+      border: 1px solid #bad2c9;
+    }
+
+    .icon-btn:hover {
+      color: #fff;
+      background: var(--green-dark);
+    }
+
+    .btn svg {
+      width: 18px;
+      height: 18px;
+      stroke: currentColor;
+      flex: 0 0 auto;
+    }
+
+    .output {
+      min-height: 560px;
+      overflow: clip;
+    }
+
+    .output-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 14px;
+      padding: 18px 18px 0;
+    }
+
+    .summary-line {
+      margin: 6px 0 0;
+      color: var(--muted);
+    }
+
+    .status-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0;
+      margin: 14px 18px 12px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #f8faf7;
+    }
+
+    .stat {
+      border-right: 1px solid var(--line);
+      padding: 11px 12px;
+      min-height: 70px;
+    }
+
+    .stat:last-child {
+      border-right: 0;
+    }
+
+    .stat strong {
+      display: block;
+      font-size: 20px;
+      line-height: 1.1;
+    }
+
+    .stat span {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      width: 100%;
+      min-width: 0;
+      max-width: 100%;
+      padding: 0 18px 16px;
+      border-bottom: 1px solid var(--line);
+      overflow-x: auto;
+      scrollbar-width: thin;
+    }
+
+    .tabs.week-tabs {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(132px, 1fr));
+      scroll-snap-type: x proximity;
+    }
+
+    .tab {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #fff;
+      color: var(--muted);
+      padding: 8px 12px;
+      white-space: nowrap;
+      cursor: pointer;
+      font-weight: 800;
+      text-align: left;
+    }
+
+    .tab[aria-selected="true"] {
+      background: var(--blue);
+      color: #fff;
+      border-color: var(--blue);
+      box-shadow: 0 5px 14px rgba(49, 95, 155, 0.2);
+    }
+
+    .week-tab {
+      display: grid;
+      gap: 7px;
+      min-width: 132px;
+      padding: 10px;
+      scroll-snap-align: start;
+    }
+
+    .tab-top,
+    .tab-line {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 6px;
+      align-items: center;
+    }
+
+    .tab-top {
+      grid-template-columns: minmax(0, 1fr) auto;
+      padding-bottom: 6px;
+      border-bottom: 1px solid rgba(102, 115, 125, 0.2);
+    }
+
+    .tab-top strong {
+      font-size: 15px;
+    }
+
+    .tab-top small {
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .tab-line b {
+      display: grid;
+      width: 20px;
+      height: 20px;
+      place-items: center;
+      border-radius: 4px;
+      color: var(--blue);
+      background: var(--soft-blue);
+      font-size: 11px;
+    }
+
+    .tab-line span {
+      min-width: 0;
+      overflow: hidden;
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 650;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .week-tab[aria-selected="true"] .tab-top {
+      border-bottom-color: rgba(255, 255, 255, 0.28);
+    }
+
+    .week-tab[aria-selected="true"] .tab-top small,
+    .week-tab[aria-selected="true"] .tab-line span {
+      color: #fff;
+    }
+
+    .week-tab[aria-selected="true"] .tab-line b {
+      color: var(--blue);
+      background: #fff;
+    }
+
+    .content {
+      padding: 18px;
+      background: #f7f9f6;
+    }
+
+    .day-grid {
+      display: grid;
+      gap: 12px;
+    }
+
+    .day-detail-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 14px;
+      align-items: center;
+      margin: 0 0 14px;
+    }
+
+    .day-detail-head h3 {
+      margin: 2px 0 0;
+      font-size: 20px;
+      line-height: 1.25;
+    }
+
+    .detail-kicker {
+      color: var(--orange);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .day-nav {
+      display: grid;
+      grid-template-columns: repeat(2, 40px);
+      gap: 8px;
+      flex: 0 0 auto;
+    }
+
+    .day-nav button {
+      width: 40px;
+      height: 40px;
+      border: 1px solid #c9d3c8;
+      border-radius: var(--radius);
+      color: var(--green-dark);
+      background: #fff;
+      cursor: pointer;
+      font-size: 20px;
+      font-weight: 800;
+    }
+
+    .day-nav button:hover:not(:disabled) {
+      color: #fff;
+      border-color: var(--green);
+      background: var(--green);
+    }
+
+    .day-nav button:disabled {
+      cursor: not-allowed;
+      opacity: 0.38;
+    }
+
+    .meal {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      overflow: hidden;
+      background: #fff;
+      box-shadow: 0 3px 12px rgba(35, 49, 61, 0.05);
+    }
+
+    .meal-head {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 10px;
+      padding: 12px;
+      border-bottom: 1px solid var(--line);
+      background: #fbfcf8;
+    }
+
+    .meal-icon {
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      border-radius: var(--radius);
+      background: var(--soft-blue);
+      color: var(--blue);
+    }
+
+    .meal-icon svg {
+      width: 20px;
+      height: 20px;
+      stroke: currentColor;
+    }
+
+    .meal h3 {
+      margin: 0;
+      font-size: 17px;
+    }
+
+    .meal-title span {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 2px;
+    }
+
+    .time-badge {
+      border-radius: 999px;
+      color: #7a3b1d;
+      background: var(--soft-orange);
+      padding: 5px 9px;
+      font-size: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .meal-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 7px;
+      align-items: center;
+    }
+
+    .swap-btn {
+      min-height: 30px;
+      border: 1px solid #b9cec5;
+      border-radius: var(--radius);
+      padding: 4px 8px;
+      color: var(--green-dark);
+      background: var(--soft-green);
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .swap-btn:hover {
+      color: #fff;
+      border-color: var(--green);
+      background: var(--green);
+    }
+
+    .meal-body {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(220px, 0.95fr);
+      gap: 14px;
+      padding: 12px;
+    }
+
+    .mini-title {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+      margin: 0 0 6px;
+    }
+
+    .ingredient-list,
+    .step-list,
+    .shopping-list {
+      margin: 0;
+      padding-left: 18px;
+    }
+
+    .ingredient-list li,
+    .step-list li,
+    .shopping-list li {
+      margin: 3px 0;
+    }
+
+    .note-box {
+      margin-top: 10px;
+      border-left: 4px solid var(--yellow);
+      background: #fff9e5;
+      padding: 9px 10px;
+      color: #574717;
+      border-radius: 0 var(--radius) var(--radius) 0;
+      font-size: 13px;
+    }
+
+    .reason-box {
+      margin-top: 8px;
+      border-left: 4px solid var(--green);
+      background: var(--soft-green);
+      padding: 8px 10px;
+      color: var(--green-dark);
+      border-radius: 0 var(--radius) var(--radius) 0;
+      font-size: 13px;
+    }
+
+    .alternative-box {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 6px;
+      margin-top: 8px;
+      padding: 8px 10px;
+      border: 1px dashed #b9c7d7;
+      border-radius: var(--radius);
+      color: var(--muted);
+      background: #f6f8fb;
+      font-size: 12px;
+    }
+
+    .alternative-box strong {
+      color: var(--blue);
+    }
+
+    .style-label {
+      color: var(--green-dark);
+      font-weight: 700;
+    }
+
+    .two-columns {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .plain-block {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 14px;
+      background: #fbfcf8;
+    }
+
+    .plain-block h3 {
+      margin: 0 0 8px;
+      font-size: 16px;
+    }
+
+    .grouped-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .shopping-group {
+      border: 1px solid #dbe2d5;
+      border-radius: var(--radius);
+      background: #fff;
+      padding: 10px;
+    }
+
+    .shopping-group h4 {
+      margin: 0 0 6px;
+      color: var(--blue);
+      font-size: 14px;
+    }
+
+    .check-shopping {
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+      margin: 5px 0;
+      color: var(--ink);
+    }
+
+    .check-shopping input {
+      margin-top: 4px;
+      accent-color: var(--green);
+    }
+
+    .balance-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      margin: 0 0 14px;
+    }
+
+    .balance-card {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 10px;
+      background: #fbfcf8;
+      min-height: 72px;
+    }
+
+    .balance-card strong {
+      display: block;
+      font-size: 18px;
+      line-height: 1.1;
+    }
+
+    .balance-card span {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .prep-list {
+      margin: 0;
+      padding-left: 18px;
+    }
+
+    .prep-list li {
+      margin: 4px 0;
+    }
+
+    .copy-note {
+      display: none;
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 5;
+      background: var(--ink);
+      color: #fff;
+      border-radius: var(--radius);
+      padding: 10px 12px;
+      box-shadow: var(--shadow);
+    }
+
+    .copy-note.show {
+      display: block;
+    }
+
+    .tutorial {
+      margin-top: 18px;
+      padding: 18px;
+      box-shadow: none;
+    }
+
+    .guide-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .guide {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 14px;
+      background: #fbfcf8;
+    }
+
+    .guide h3 {
+      margin: 0 0 8px;
+      font-size: 16px;
+    }
+
+    .guide p,
+    .guide li {
+      color: var(--muted);
+    }
+
+    details {
+      border-top: 1px solid var(--line);
+      padding: 12px 0;
+    }
+
+    details:first-of-type {
+      margin-top: 14px;
+    }
+
+    summary {
+      cursor: pointer;
+      font-weight: 800;
+      color: var(--green-dark);
+    }
+
+    .recipe-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-size: 14px;
+    }
+
+    .recipe-table th,
+    .recipe-table td {
+      border: 1px solid var(--line);
+      padding: 9px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .recipe-table th {
+      background: var(--soft-green);
+    }
+
+    .empty {
+      border: 1px dashed #b7c4ad;
+      border-radius: var(--radius);
+      padding: 22px;
+      color: var(--muted);
+      background: #fbfcf8;
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    textarea:focus-visible,
+    summary:focus-visible {
+      outline: 3px solid rgba(49, 95, 155, 0.28);
+      outline-offset: 2px;
+    }
+
+    @media (min-width: 1220px) {
+      .day-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: start;
+      }
+
+      .meal-body {
+        grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+      }
+    }
+
+    @media (max-width: 980px) {
+      .topbar,
+      .layout {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .panel {
+        position: static;
+        max-height: none;
+        overflow: visible;
+        scrollbar-gutter: auto;
+      }
+
+      .panel .section-title,
+      .button-row {
+        position: static;
+      }
+
+      .panel .section-title {
+        margin: -18px 0 14px;
+      }
+
+      .status-strip,
+      .guide-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 680px) {
+      .app {
+        padding: 10px;
+      }
+
+      .brand {
+        align-items: flex-start;
+      }
+
+      .mark {
+        width: 46px;
+        height: 46px;
+      }
+
+      h1 {
+        font-size: 30px;
+      }
+
+      .top-note {
+        max-width: none;
+      }
+
+      .panel,
+      .output,
+      .tutorial {
+        box-shadow: none;
+      }
+
+      .tabs.week-tabs {
+        display: flex;
+      }
+
+      .week-tab {
+        flex: 0 0 150px;
+      }
+
+      .content {
+        padding: 12px;
+      }
+
+      .day-detail-head {
+        align-items: flex-end;
+      }
+
+      .check-grid,
+      .status-strip,
+      .meal-body,
+      .two-columns,
+      .balance-grid,
+      .guide-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .output-head {
+        flex-direction: column;
+      }
+
+      .status-strip {
+        margin: 12px;
+      }
+
+      .stat {
+        border-right: 0;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .stat:last-child {
+        border-bottom: 0;
+      }
+
+      .meal-head {
+        grid-template-columns: auto 1fr;
+      }
+
+      .meal-actions {
+        grid-column: 1 / -1;
+        justify-content: flex-start;
+      }
+    }
+
+    @media print {
+      body {
+        background: #fff;
+      }
+
+      .app {
+        max-width: none;
+        padding: 0;
+      }
+
+      .panel,
+      .top-note,
+      .tabs,
+      .button-row,
+      .output-head .btn {
+        display: none !important;
+      }
+
+      .layout {
+        display: block;
+      }
+
+      .output,
+      .tutorial {
+        box-shadow: none;
+        border: 0;
+      }
+
+      .meal,
+      .plain-block,
+      .guide {
+        break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 19h16" />
+            <path d="M6 19V8a6 6 0 0 1 12 0v11" />
+            <path d="M9 12h6" />
+            <path d="M10 16h4" />
+            <path d="M8 4 6.5 2.5" />
+            <path d="M16 4l1.5-1.5" />
+          </svg>
+        </div>
+        <div>
+          <p class="eyebrow">考研备考省时食谱</p>
+          <h1>每日 / 每周食谱生成器</h1>
+        </div>
+      </div>
+      <p class="top-note">面向两人备考场景设计：少开火、少洗碗、主食和蛋白质稳定，优先使用家里已有食材。</p>
+    </header>
+
+    <main class="layout">
+      <aside class="panel" aria-labelledby="settings-title">
+        <div class="section-title">
+          <h2 id="settings-title">生成设置</h2>
+        </div>
+
+        <form id="plannerForm" class="form-grid">
+          <div>
+            <label>计划范围</label>
+            <div class="segmented" role="radiogroup" aria-label="计划范围">
+              <label>
+                <input type="radio" name="mode" value="day" checked />
+                <span>今天</span>
+              </label>
+              <label>
+                <input type="radio" name="mode" value="week" />
+                <span>一周</span>
+              </label>
+            </div>
+          </div>
+
+          <div>
+            <label for="people">吃饭人数</label>
+            <input id="people" name="people" type="number" min="1" max="8" value="2" />
+            <p class="hint">默认按两个人估算食材量。</p>
+          </div>
+
+          <div>
+            <label for="cookTime">单餐可接受做饭时间</label>
+            <select id="cookTime" name="cookTime">
+              <option value="10">10 分钟以内</option>
+              <option value="20" selected>20 分钟以内</option>
+              <option value="30">30 分钟以内</option>
+              <option value="45">45 分钟以内，可顺便备餐</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="budget">预算倾向</label>
+            <select id="budget" name="budget">
+              <option value="save" selected>尽量省钱</option>
+              <option value="balance">省事和营养平衡</option>
+              <option value="protein">蛋白质多一点</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="dietStyle">饮食风格</label>
+            <select id="dietStyle" name="dietStyle">
+              <option value="balanced" selected>中式省时</option>
+              <option value="mediterranean">地中海风格</option>
+              <option value="mixed">中式与地中海混合</option>
+            </select>
+            <p class="hint">地中海风格优先蔬菜、全谷物、豆类、鱼类和坚果，不要求使用昂贵进口食材。</p>
+          </div>
+
+          <div>
+            <label for="intensity">学习强度</label>
+            <select id="intensity" name="intensity">
+              <option value="normal" selected>普通复习日</option>
+              <option value="long">全天高强度学习</option>
+              <option value="light">轻量复习日</option>
+            </select>
+          </div>
+
+          <div>
+            <label>快捷忌口 / 偏好</label>
+            <div class="check-grid" id="preferenceChecks">
+              <label class="check-item"><input type="checkbox" value="lessOil" checked />少油清淡</label>
+              <label class="check-item"><input type="checkbox" value="noSpicy" checked />不安排辣味</label>
+              <label class="check-item"><input type="checkbox" value="noMilk" />不喝牛奶</label>
+              <label class="check-item"><input type="checkbox" value="limitTuna" checked />金枪鱼不过量</label>
+            </div>
+          </div>
+
+          <div>
+            <label>可用厨具</label>
+            <div class="check-grid" id="applianceChecks">
+              <label class="check-item"><input type="checkbox" value="riceCooker" checked />电饭锅</label>
+              <label class="check-item"><input type="checkbox" value="microwave" checked />微波炉</label>
+              <label class="check-item"><input type="checkbox" value="pan" checked />平底锅</label>
+              <label class="check-item"><input type="checkbox" value="airFryer" />空气炸锅</label>
+            </div>
+          </div>
+
+          <div>
+            <label>家里已有食材</label>
+            <div class="check-grid" id="pantryChecks">
+              <label class="check-item"><input type="checkbox" value="水浸金枪鱼罐头" checked />金枪鱼罐头</label>
+              <label class="check-item"><input type="checkbox" value="鸡蛋" checked />鸡蛋</label>
+              <label class="check-item"><input type="checkbox" value="米饭" checked />米饭</label>
+              <label class="check-item"><input type="checkbox" value="挂面" checked />挂面</label>
+              <label class="check-item"><input type="checkbox" value="燕麦" checked />燕麦</label>
+              <label class="check-item"><input type="checkbox" value="牛奶" checked />牛奶</label>
+              <label class="check-item"><input type="checkbox" value="豆腐" checked />豆腐</label>
+              <label class="check-item"><input type="checkbox" value="青菜" checked />青菜</label>
+              <label class="check-item"><input type="checkbox" value="番茄" checked />番茄</label>
+              <label class="check-item"><input type="checkbox" value="黄瓜" checked />黄瓜</label>
+              <label class="check-item"><input type="checkbox" value="红薯" checked />红薯</label>
+              <label class="check-item"><input type="checkbox" value="酸奶" checked />酸奶</label>
+              <label class="check-item"><input type="checkbox" value="鸡腿鸡胸" />鸡腿鸡胸</label>
+              <label class="check-item"><input type="checkbox" value="香蕉" checked />香蕉</label>
+              <label class="check-item"><input type="checkbox" value="全麦面包" />全麦面包</label>
+              <label class="check-item"><input type="checkbox" value="鹰嘴豆罐头" />鹰嘴豆罐头</label>
+              <label class="check-item"><input type="checkbox" value="橄榄油" />橄榄油</label>
+              <label class="check-item"><input type="checkbox" value="坚果" />坚果</label>
+            </div>
+          </div>
+
+          <div>
+            <label for="avoid">不想吃或不能吃</label>
+            <textarea id="avoid" name="avoid" placeholder="例如：不吃辣、不要牛奶、少油、不要香菜"></textarea>
+          </div>
+
+          <div class="button-row">
+            <button class="btn" type="submit" title="生成食谱">
+              <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3v3" />
+                <path d="M18.4 5.6 16.3 7.7" />
+                <path d="M21 12h-3" />
+                <path d="M18.4 18.4 16.3 16.3" />
+                <path d="M12 21v-3" />
+                <path d="M5.6 18.4 7.7 16.3" />
+                <path d="M3 12h3" />
+                <path d="M5.6 5.6 7.7 7.7" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+              生成食谱
+            </button>
+            <button class="btn icon-btn" type="button" id="copyBtn" title="复制食谱">
+              <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="9" y="9" width="13" height="13" rx="2" />
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+              </svg>
+            </button>
+            <button class="btn icon-btn" type="button" id="printBtn" title="打印食谱">
+              <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M6 9V2h12v7" />
+                <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+                <path d="M6 14h12v8H6z" />
+              </svg>
+            </button>
+          </div>
+        </form>
+      </aside>
+
+      <section class="output" aria-live="polite">
+        <div class="output-head">
+          <div>
+            <h2 id="resultTitle">今日食谱</h2>
+            <p class="summary-line" id="resultSummary">按两个人、20 分钟以内、已有金枪鱼罐头生成。</p>
+          </div>
+        </div>
+        <div class="status-strip" id="stats"></div>
+        <div class="tabs" id="tabs" role="tablist" aria-label="日期"></div>
+        <div class="content" id="result"></div>
+      </section>
+    </main>
+
+    <section class="tutorial" aria-labelledby="tutorial-title">
+      <h2 id="tutorial-title">使用教程和备考期吃饭方法</h2>
+      <div class="guide-grid">
+        <div class="guide">
+          <h3>1. 先选范围</h3>
+          <p>只想解决今天吃什么，就选“今天”。周末想一次安排采购和备餐，就选“一周”。</p>
+        </div>
+        <div class="guide">
+          <h3>2. 填真实条件</h3>
+          <p>人数、做饭时间、已有食材越真实，生成结果越省事。家里没有的食材取消勾选即可。</p>
+        </div>
+        <div class="guide">
+          <h3>3. 打印或复制</h3>
+          <p>生成后可以复制到备忘录，也可以打印贴在冰箱上。购物清单会按人数自动估算。</p>
+        </div>
+      </div>
+
+      <details open>
+        <summary>今天中午有水浸金枪鱼罐头时怎么吃</summary>
+        <table class="recipe-table">
+          <thead>
+            <tr>
+              <th>步骤</th>
+              <th>做法</th>
+              <th>省时要点</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>准备主食</td>
+              <td>两个人用熟米饭 2 到 3 碗；没有米饭就煮挂面 2 人份。</td>
+              <td>有剩米饭最快，微波炉加热 2 分钟即可。</td>
+            </tr>
+            <tr>
+              <td>处理金枪鱼</td>
+              <td>水浸金枪鱼 1 到 2 罐沥干，直接拌饭或拌面。</td>
+              <td>水分一定倒掉，口感更好，也不容易把饭泡软。</td>
+            </tr>
+            <tr>
+              <td>补蛋白和蔬菜</td>
+              <td>炒 2 到 3 个鸡蛋，加黄瓜丁、番茄或焯青菜。</td>
+              <td>鸡蛋和金枪鱼一起吃，下午更不容易饿。</td>
+            </tr>
+            <tr>
+              <td>调味</td>
+              <td>生抽、少量香油、黑胡椒即可；想清爽就加一点醋。</td>
+              <td>不要放太多辣酱和油，午饭过重容易犯困。</td>
+            </tr>
+          </tbody>
+        </table>
+      </details>
+
+      <details>
+        <summary>45 分钟周末备餐流程</summary>
+        <ol>
+          <li>先煮主食：米饭一次煮 3 到 4 杯生米，放凉后分盒冷藏。</li>
+          <li>同时煮鸡蛋：一次 8 到 10 个，早餐、加餐、晚饭都能用。</li>
+          <li>处理肉类：鸡腿或鸡胸切块，用生抽、黑胡椒、少量盐腌好，分成 2 到 3 份。</li>
+          <li>处理蔬菜：黄瓜、番茄直接洗好；西兰花、胡萝卜可以焯水后冷藏。</li>
+          <li>留应急食物：水浸金枪鱼罐头、挂面、速冻馄饨、豆腐，适合没时间做饭时补位。</li>
+        </ol>
+      </details>
+
+      <details>
+        <summary>备考日的进食时间建议</summary>
+        <ol>
+          <li>早餐尽量固定在开始学习前 30 到 60 分钟，结构是主食、鸡蛋或奶、少量水果。</li>
+          <li>午餐吃扎实，但不要太油。主食加蛋白质加蔬菜，比单吃面包或泡面更稳。</li>
+          <li>下午 3 到 4 点可以加餐：酸奶、牛奶、香蕉、苹果或一小把坚果。</li>
+          <li>晚饭清淡一点，用面、粥、豆腐汤、番茄鸡蛋汤这类组合，减少晚上犯困。</li>
+          <li>睡前饿的话，优先牛奶或酸奶，不建议靠高糖零食硬撑。</li>
+        </ol>
+      </details>
+
+      <details>
+        <summary>万能替换公式</summary>
+        <table class="recipe-table">
+          <thead>
+            <tr>
+              <th>缺什么</th>
+              <th>可以替换成</th>
+              <th>注意</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>没有米饭</td>
+              <td>挂面、全麦面包、红薯、燕麦</td>
+              <td>不要只吃菜和肉，备考期主食太少容易注意力下降。</td>
+            </tr>
+            <tr>
+              <td>没有鸡胸鸡腿</td>
+              <td>鸡蛋、豆腐、金枪鱼罐头、虾仁</td>
+              <td>水浸罐头方便，但不建议一周每天都吃。</td>
+            </tr>
+            <tr>
+              <td>没有绿叶菜</td>
+              <td>黄瓜、番茄、胡萝卜、西兰花、冷冻蔬菜粒</td>
+              <td>至少保证一餐里有一拳头以上蔬菜。</td>
+            </tr>
+            <tr>
+              <td>没有时间做饭</td>
+              <td>金枪鱼拌饭、番茄鸡蛋面、饺子加青菜、豆腐汤饭</td>
+              <td>最快方案也要补蛋白质和蔬菜。</td>
+            </tr>
+          </tbody>
+        </table>
+      </details>
+
+      <details>
+        <summary>地中海风格和备选食谱怎么用</summary>
+        <ol>
+          <li>在左侧“饮食风格”选择“地中海风格”，系统会优先安排蔬菜、全谷物、豆类、鱼类、坚果和适量禽蛋奶。</li>
+          <li>每个餐位准备了至少 8 种地中海候选，生成一周时仍会优先避免连续重复。</li>
+          <li>每张餐卡会显示两个备选方案；不喜欢当前菜式时点击“换一道”，日期总览、购物清单和备餐任务会同步更新。</li>
+          <li>不必购买所有进口食材：杂粮饭可以替代部分全麦主食，普通无刺鱼片可以替代三文鱼，豆腐和鹰嘴豆可以轮换。</li>
+          <li>橄榄油和坚果只需少量；地中海风格不等于高油饮食，也不需要为了这种饮食开始喝酒。</li>
+        </ol>
+      </details>
+
+      <details>
+        <summary>这版参考开源项目后优化了什么</summary>
+        <ol>
+          <li>参考 <a href="https://github.com/mealie-recipes/mealie" target="_blank" rel="noopener">Mealie</a> 和 <a href="https://github.com/TandoorRecipes/recipes" target="_blank" rel="noopener">Tandoor Recipes</a> 的周计划思路：七天四餐在顶部一次看全，再进入某一天查看食材与做法。</li>
+          <li>参考 <a href="https://github.com/TomBursch/kitchenowl" target="_blank" rel="noopener">KitchenOwl</a> 的移动端与离线思路：周视图在手机上可以横向滑动，设置仍保存在本机。</li>
+          <li>参考 <a href="https://github.com/juriansluiman/groceri.es" target="_blank" rel="noopener">groceri.es</a> 的库存与份量逻辑：家中已有食材从待购项中排除，数量按人数和整周餐次汇总。</li>
+          <li>参考 <a href="https://github.com/cooklang/CookCLI" target="_blank" rel="noopener">CookCLI</a> 的菜单与备餐思路：复用常见食材，但用强重复惩罚确保同一餐位尽量七天不重样。</li>
+          <li>桌面端左侧设置拥有自己的滚动区域，标题与生成按钮保持可用；右侧再长也不会挡住设置操作。</li>
+          <li>每餐保留安排理由、分组购物清单和备餐任务，既能看懂选择依据，也能直接照着采购和执行。</li>
+        </ol>
+      </details>
+
+      <details>
+        <summary>保存和食品安全</summary>
+        <ol>
+          <li>熟米饭放凉后尽快冷藏，建议 2 天内吃完。</li>
+          <li>开封后的金枪鱼罐头不要留在原罐里，吃不完要换密封盒冷藏，并尽快吃完。</li>
+          <li>绿叶菜尽量现做；焯水蔬菜适合冷藏 1 到 2 天。</li>
+          <li>备考期不要突然节食或大幅改变饮食，稳定比复杂更重要。</li>
+        </ol>
+      </details>
+    </section>
+  </div>
+
+  <div class="copy-note" id="copyNote">已复制食谱</div>
+
+  <script>
+    const dishData = [
+      {
+        id: "oat-egg",
+        meal: "breakfast",
+        name: "燕麦牛奶鸡蛋碗",
+        time: 8,
+        uses: ["燕麦", "牛奶", "鸡蛋", "香蕉"],
+        tags: ["save", "quick", "steady", "mediterranean"],
+        appliances: ["microwave"],
+        ingredients: [
+          ["燕麦", 80, "g"],
+          ["牛奶", 500, "ml"],
+          ["鸡蛋", 2, "个"],
+          ["香蕉", 1, "根"]
+        ],
+        steps: ["燕麦加牛奶微波或小锅煮 3 到 5 分钟。", "鸡蛋提前煮好，早上直接剥壳。", "香蕉切片放入燕麦，口感更饱腹。"],
+        note: "适合上午学习量大的日子，省时间且不容易很快饿。"
+      },
+      {
+        id: "bread-egg-milk",
+        meal: "breakfast",
+        name: "全麦面包鸡蛋牛奶",
+        time: 6,
+        uses: ["鸡蛋", "牛奶"],
+        tags: ["quick", "steady", "mediterranean"],
+        appliances: [],
+        ingredients: [
+          ["全麦面包", 4, "片"],
+          ["鸡蛋", 2, "个"],
+          ["牛奶", 500, "ml"]
+        ],
+        steps: ["面包直接吃或加热。", "配水煮蛋和牛奶。", "如果上午容易饿，额外加 1 根香蕉。"],
+        note: "最适合起晚或赶早课的早晨。"
+      },
+      {
+        id: "soy-bun-egg",
+        meal: "breakfast",
+        name: "豆浆馒头水煮蛋",
+        time: 8,
+        uses: ["鸡蛋"],
+        tags: ["save", "quick"],
+        appliances: ["microwave"],
+        ingredients: [
+          ["豆浆", 500, "ml"],
+          ["馒头或包子", 2, "个"],
+          ["鸡蛋", 2, "个"]
+        ],
+        steps: ["馒头或包子加热。", "豆浆热好。", "配提前煮好的鸡蛋。"],
+        note: "便宜、稳定、容易坚持。"
+      },
+      {
+        id: "sweet-potato-egg-soy",
+        meal: "breakfast",
+        name: "红薯鸡蛋豆浆",
+        time: 8,
+        uses: ["红薯", "鸡蛋"],
+        tags: ["save", "quick", "steady", "mediterranean"],
+        appliances: ["microwave"],
+        ingredients: [
+          ["红薯", 2, "个"],
+          ["鸡蛋", 2, "个"],
+          ["豆浆", 500, "ml"]
+        ],
+        steps: ["红薯提前蒸熟，早上微波加热。", "鸡蛋用提前煮好的。", "豆浆加热后一起吃。"],
+        note: "前一晚准备好，早上只需加热，适合赶时间。"
+      },
+      {
+        id: "breakfast-tomato-noodle",
+        meal: "breakfast",
+        name: "番茄鸡蛋汤面",
+        time: 12,
+        uses: ["番茄", "鸡蛋", "挂面", "青菜"],
+        tags: ["save", "quick", "steady", "mediterranean"],
+        appliances: ["pan"],
+        ingredients: [
+          ["挂面", 1.5, "人份"],
+          ["番茄", 1, "个"],
+          ["鸡蛋", 2, "个"],
+          ["青菜", 150, "g"]
+        ],
+        steps: ["番茄切块加水煮开。", "下挂面和青菜。", "最后淋入蛋液，少量盐调味。"],
+        note: "天气凉或早上胃口一般时，比干食更容易入口。"
+      },
+      {
+        id: "rice-porridge-egg",
+        meal: "breakfast",
+        name: "剩饭青菜蛋花粥",
+        time: 10,
+        uses: ["米饭", "鸡蛋", "青菜"],
+        tags: ["save", "quick", "light"],
+        appliances: ["pan", "riceCooker"],
+        ingredients: [
+          ["熟米饭", 1.5, "碗"],
+          ["鸡蛋", 2, "个"],
+          ["青菜", 150, "g"],
+          ["紫菜", 1, "小包"]
+        ],
+        steps: ["剩饭加两倍水煮开。", "加入切碎的青菜。", "淋蛋液，放紫菜和少量生抽。"],
+        note: "把昨晚剩饭直接利用掉，锅具也只用一个。"
+      },
+      {
+        id: "banana-oat-nuts",
+        meal: "breakfast",
+        name: "香蕉坚果燕麦杯",
+        time: 5,
+        uses: ["燕麦", "香蕉"],
+        tags: ["save", "quick", "steady", "mediterranean"],
+        appliances: ["microwave"],
+        ingredients: [
+          ["燕麦", 90, "g"],
+          ["香蕉", 2, "根"],
+          ["坚果", 20, "g"]
+        ],
+        steps: ["燕麦加热水泡软，或微波 2 分钟。", "香蕉切片放入。", "最后撒少量坚果。"],
+        note: "不喝牛奶时也能用，坚果控制在一小把。"
+      },
+      {
+        id: "med-yogurt-oat-fruit",
+        meal: "breakfast",
+        name: "酸奶燕麦水果坚果杯",
+        time: 4,
+        uses: ["酸奶", "燕麦", "香蕉", "坚果"],
+        tags: ["quick", "steady", "mediterranean"],
+        appliances: [],
+        ingredients: [
+          ["酸奶", 2, "杯"],
+          ["燕麦", 70, "g"],
+          ["香蕉或苹果", 2, "份"],
+          ["坚果", 20, "g"]
+        ],
+        steps: ["酸奶和燕麦分别装入两只碗。", "加入切好的水果。", "最后撒坚果，吃前再拌匀。"],
+        note: "不用开火，兼顾全谷物、水果和少量坚果。"
+      },
+      {
+        id: "med-tomato-egg-toast",
+        meal: "breakfast",
+        name: "番茄青菜炒蛋配全麦面包",
+        time: 12,
+        uses: ["番茄", "青菜", "鸡蛋", "全麦面包"],
+        tags: ["quick", "protein", "steady", "mediterranean"],
+        appliances: ["pan"],
+        ingredients: [
+          ["全麦面包", 4, "片"],
+          ["鸡蛋", 3, "个"],
+          ["番茄", 2, "个"],
+          ["青菜", 120, "g"],
+          ["橄榄油", 0.5, "勺"]
+        ],
+        steps: ["番茄切块，青菜切碎。", "少油炒熟番茄和青菜，再倒入蛋液。", "搭配全麦面包食用。"],
+        note: "把蔬菜提前放进早餐，比单吃面包更完整。"
+      },
+      {
+        id: "med-chickpea-egg-wrap",
+        meal: "breakfast",
+        name: "鹰嘴豆鸡蛋全麦卷",
+        time: 10,
+        uses: ["鹰嘴豆罐头", "鸡蛋", "黄瓜"],
+        tags: ["quick", "protein", "steady", "mediterranean"],
+        appliances: ["microwave"],
+        ingredients: [
+          ["全麦卷饼", 2, "片"],
+          ["鹰嘴豆罐头", 1, "罐"],
+          ["鸡蛋", 2, "个"],
+          ["黄瓜", 1, "根"]
+        ],
+        steps: ["鹰嘴豆沥干后压碎。", "加入切碎的水煮蛋和黄瓜。", "铺在全麦卷饼上卷好，可微波加热 30 秒。"],
+        note: "鹰嘴豆可一次处理两餐，早餐只需组装。"
+      },
+      {
+        id: "tuna-rice",
+        meal: "lunch",
+        name: "金枪鱼鸡蛋拌饭",
+        time: 12,
+        uses: ["水浸金枪鱼罐头", "鸡蛋", "米饭", "黄瓜"],
+        tags: ["quick", "protein", "save", "tuna", "mediterranean"],
+        appliances: ["microwave", "pan"],
+        ingredients: [
+          ["熟米饭", 2.5, "碗"],
+          ["水浸金枪鱼罐头", 1.5, "罐"],
+          ["鸡蛋", 3, "个"],
+          ["黄瓜", 1, "根"],
+          ["生抽", 2, "勺"],
+          ["香油", 0.5, "勺"]
+        ],
+        steps: ["米饭加热，金枪鱼沥干水分。", "鸡蛋少油炒熟，黄瓜切丁。", "米饭、金枪鱼、鸡蛋、黄瓜放在一起。", "加生抽、少量香油和黑胡椒拌匀。"],
+        note: "今天中午优先推荐。水浸罐头要沥干，午饭别放太多油。"
+      },
+      {
+        id: "tomato-egg-noodle",
+        meal: "lunch",
+        name: "番茄鸡蛋青菜面",
+        time: 15,
+        uses: ["番茄", "鸡蛋", "挂面", "青菜"],
+        tags: ["quick", "save", "steady"],
+        appliances: ["pan"],
+        ingredients: [
+          ["挂面", 2, "人份"],
+          ["番茄", 2, "个"],
+          ["鸡蛋", 3, "个"],
+          ["青菜", 250, "g"]
+        ],
+        steps: ["番茄炒出汁，加水煮开。", "下面条，快熟时加入青菜。", "倒入蛋液或放炒蛋，少量盐调味。"],
+        note: "适合没有剩饭时做午餐，汤面比干拌更舒服。"
+      },
+      {
+        id: "tofu-rice",
+        meal: "lunch",
+        name: "肉末豆腐盖饭",
+        time: 18,
+        uses: ["豆腐", "米饭", "青菜"],
+        tags: ["save", "steady"],
+        appliances: ["pan", "microwave"],
+        ingredients: [
+          ["熟米饭", 2.5, "碗"],
+          ["豆腐", 1, "盒"],
+          ["肉末", 180, "g"],
+          ["青菜", 250, "g"],
+          ["生抽", 2, "勺"]
+        ],
+        steps: ["肉末炒变色，放豆腐块。", "加生抽和半碗水，小火炖 5 分钟。", "青菜焯水或快炒，和米饭一起装盘。"],
+        note: "比外卖便宜，蛋白质也够。"
+      },
+      {
+        id: "chicken-rice",
+        meal: "lunch",
+        name: "鸡腿鸡胸蔬菜饭",
+        time: 25,
+        uses: ["鸡腿鸡胸", "米饭", "青菜"],
+        tags: ["protein", "steady", "mediterranean"],
+        appliances: ["pan", "airFryer", "microwave"],
+        ingredients: [
+          ["熟米饭", 2.5, "碗"],
+          ["鸡腿或鸡胸", 350, "g"],
+          ["青菜", 300, "g"],
+          ["胡萝卜", 1, "根"]
+        ],
+        steps: ["鸡肉提前腌好，平底锅煎熟或空气炸锅烤熟。", "青菜和胡萝卜焯水。", "和热米饭一起装盒，淋少量生抽。"],
+        note: "适合做成两顿饭盒，第二天直接加热。"
+      },
+      {
+        id: "tomato-tofu-rice",
+        meal: "lunch",
+        name: "番茄豆腐盖饭",
+        time: 15,
+        uses: ["番茄", "豆腐", "米饭", "青菜"],
+        tags: ["save", "protein", "steady", "mediterranean"],
+        appliances: ["pan", "microwave"],
+        ingredients: [
+          ["熟米饭", 2.5, "碗"],
+          ["豆腐", 1, "盒"],
+          ["番茄", 2, "个"],
+          ["青菜", 220, "g"]
+        ],
+        steps: ["番茄炒软出汁。", "加入豆腐块和半碗水煮 5 分钟。", "青菜放入断生后浇在热米饭上。"],
+        note: "不需要切肉，食材便宜，汤汁拌饭也很快。"
+      },
+      {
+        id: "chicken-noodle-bowl",
+        meal: "lunch",
+        name: "鸡肉青菜汤面",
+        time: 18,
+        uses: ["鸡腿鸡胸", "挂面", "青菜"],
+        tags: ["protein", "steady"],
+        appliances: ["pan"],
+        ingredients: [
+          ["挂面", 2, "人份"],
+          ["鸡腿或鸡胸", 300, "g"],
+          ["青菜", 250, "g"],
+          ["胡萝卜", 1, "根"]
+        ],
+        steps: ["鸡肉切薄片，提前用少量生抽腌好。", "锅里加水煮鸡肉和胡萝卜。", "下挂面，最后加入青菜。"],
+        note: "用一口锅完成，适合需要高蛋白又不想洗很多碗。"
+      },
+      {
+        id: "egg-tofu-rice",
+        meal: "lunch",
+        name: "鸡蛋豆腐烩饭",
+        time: 14,
+        uses: ["鸡蛋", "豆腐", "米饭", "青菜"],
+        tags: ["save", "protein", "steady", "mediterranean"],
+        appliances: ["pan", "microwave"],
+        ingredients: [
+          ["熟米饭", 2.5, "碗"],
+          ["鸡蛋", 3, "个"],
+          ["豆腐", 1, "盒"],
+          ["青菜", 220, "g"]
+        ],
+        steps: ["鸡蛋炒散后盛出。", "豆腐加半碗水和生抽煮 4 分钟。", "放回鸡蛋和青菜，煮好后盖在米饭上。"],
+        note: "鸡蛋和豆腐轮换口感，适合没有肉类库存时。"
+      },
+      {
+        id: "med-tuna-chickpea-salad",
+        meal: "lunch",
+        name: "金枪鱼鹰嘴豆蔬菜盘",
+        time: 10,
+        uses: ["水浸金枪鱼罐头", "鹰嘴豆罐头", "番茄", "黄瓜", "全麦面包"],
+        tags: ["quick", "protein", "tuna", "mediterranean"],
+        appliances: [],
+        ingredients: [
+          ["水浸金枪鱼罐头", 1, "罐"],
+          ["鹰嘴豆罐头", 1, "罐"],
+          ["番茄", 2, "个"],
+          ["黄瓜", 1, "根"],
+          ["全麦面包", 4, "片"],
+          ["橄榄油", 0.5, "勺"]
+        ],
+        steps: ["金枪鱼和鹰嘴豆分别沥干。", "番茄、黄瓜切块后混合。", "用少量橄榄油、醋和黑胡椒调味，配全麦面包。"],
+        note: "完全不用开火，金枪鱼和鹰嘴豆组合更耐饿。"
+      },
+      {
+        id: "med-chicken-wholegrain-pasta",
+        meal: "lunch",
+        name: "番茄鸡肉全麦意面",
+        time: 20,
+        uses: ["鸡腿鸡胸", "番茄", "青菜"],
+        tags: ["protein", "steady", "mediterranean"],
+        appliances: ["pan"],
+        ingredients: [
+          ["全麦意面", 180, "g"],
+          ["鸡腿或鸡胸", 280, "g"],
+          ["番茄", 3, "个"],
+          ["青菜", 200, "g"],
+          ["橄榄油", 1, "勺"]
+        ],
+        steps: ["意面煮熟，保留少量面汤。", "鸡肉切薄片，用少量油煎熟。", "加入番茄和青菜炒软，与意面拌匀。"],
+        note: "番茄代替厚重奶油酱，午饭更清爽。"
+      },
+      {
+        id: "med-salmon-veg-rice",
+        meal: "lunch",
+        name: "三文鱼西兰花杂粮饭",
+        time: 25,
+        uses: ["米饭"],
+        tags: ["protein", "steady", "mediterranean"],
+        appliances: ["pan", "airFryer", "microwave"],
+        ingredients: [
+          ["三文鱼", 300, "g"],
+          ["熟米饭", 2, "碗"],
+          ["西兰花", 300, "g"],
+          ["胡萝卜", 1, "根"],
+          ["橄榄油", 0.5, "勺"]
+        ],
+        steps: ["三文鱼撒黑胡椒，平底锅或空气炸锅做熟。", "西兰花和胡萝卜焯水。", "搭配热米饭，挤少量柠檬汁。"],
+        note: "成本较高，适合一周安排一次，不必天天吃。"
+      },
+      {
+        id: "med-chickpea-tomato-rice",
+        meal: "lunch",
+        name: "鹰嘴豆番茄杂蔬饭",
+        time: 15,
+        uses: ["鹰嘴豆罐头", "番茄", "米饭", "青菜"],
+        tags: ["save", "protein", "steady", "mediterranean"],
+        appliances: ["pan", "microwave"],
+        ingredients: [
+          ["鹰嘴豆罐头", 1, "罐"],
+          ["熟米饭", 2.5, "碗"],
+          ["番茄", 2, "个"],
+          ["青菜", 250, "g"],
+          ["橄榄油", 0.5, "勺"]
+        ],
+        steps: ["鹰嘴豆沥干，番茄切块。", "少油炒软番茄，加入鹰嘴豆和青菜。", "加半碗水煮 5 分钟，浇在米饭上。"],
+        note: "价格比鱼肉低，适合把地中海模式做成日常饭。"
+      },
+      {
+        id: "egg-fried-rice",
+        meal: "dinner",
+        name: "鸡蛋蔬菜炒饭",
+        time: 10,
+        uses: ["米饭", "鸡蛋", "青菜"],
+        tags: ["quick", "save"],
+        appliances: ["pan"],
+        ingredients: [
+          ["熟米饭", 2.5, "碗"],
+          ["鸡蛋", 3, "个"],
+          ["青菜", 220, "g"],
+          ["胡萝卜", 0.5, "根"]
+        ],
+        steps: ["鸡蛋炒散盛出。", "胡萝卜和青菜切碎快炒。", "加入米饭和鸡蛋，生抽少量调味。"],
+        note: "适合处理剩饭，晚上不要炒得太油。"
+      },
+      {
+        id: "tofu-soup-sweet",
+        meal: "dinner",
+        name: "豆腐青菜汤配红薯",
+        time: 16,
+        uses: ["豆腐", "青菜", "红薯"],
+        tags: ["save", "light", "mediterranean"],
+        appliances: ["microwave"],
+        ingredients: [
+          ["豆腐", 1, "盒"],
+          ["青菜", 300, "g"],
+          ["红薯", 2, "个"],
+          ["鸡蛋", 2, "个"]
+        ],
+        steps: ["红薯微波或蒸熟。", "锅里烧水，放豆腐和青菜。", "打入鸡蛋，加盐或生抽调味。"],
+        note: "晚饭清淡，适合晚上继续学习。"
+      },
+      {
+        id: "dumpling-greens",
+        meal: "dinner",
+        name: "水饺馄饨加青菜",
+        time: 10,
+        uses: ["青菜"],
+        tags: ["quick"],
+        appliances: ["pan"],
+        ingredients: [
+          ["速冻水饺或馄饨", 24, "个"],
+          ["青菜", 300, "g"],
+          ["鸡蛋", 1, "个"]
+        ],
+        steps: ["水烧开后下水饺或馄饨。", "快熟时加入青菜。", "想更顶饿可以打 1 个鸡蛋。"],
+        note: "应急晚饭可以用，但别天天只吃速冻主食。"
+      },
+      {
+        id: "tuna-noodle",
+        meal: "dinner",
+        name: "金枪鱼黄瓜拌面",
+        time: 12,
+        uses: ["水浸金枪鱼罐头", "挂面", "黄瓜"],
+        tags: ["quick", "protein", "tuna", "mediterranean"],
+        appliances: ["pan"],
+        ingredients: [
+          ["挂面", 2, "人份"],
+          ["水浸金枪鱼罐头", 1.5, "罐"],
+          ["黄瓜", 1, "根"],
+          ["鸡蛋", 2, "个"],
+          ["生抽", 2, "勺"]
+        ],
+        steps: ["面条煮熟过温水。", "金枪鱼沥干，黄瓜切丝，鸡蛋煎熟或水煮。", "加入生抽、醋和少量香油拌匀。"],
+        note: "如果午餐已经吃了金枪鱼，晚餐就换豆腐或鸡蛋。"
+      },
+      {
+        id: "porridge-egg",
+        meal: "dinner",
+        name: "清淡粥配鸡蛋黄瓜",
+        time: 18,
+        uses: ["米饭", "鸡蛋", "黄瓜"],
+        tags: ["save", "light", "mediterranean"],
+        appliances: ["riceCooker"],
+        ingredients: [
+          ["熟米饭", 1.8, "碗"],
+          ["鸡蛋", 3, "个"],
+          ["黄瓜", 1, "根"],
+          ["紫菜", 1, "小包"]
+        ],
+        steps: ["剩米饭加水煮成快手粥。", "鸡蛋煮熟或炒熟。", "黄瓜切片，少量盐和醋调味。"],
+        note: "适合晚上胃口一般、但还要学习的日子。"
+      },
+      {
+        id: "tomato-tofu-soup-rice",
+        meal: "dinner",
+        name: "番茄豆腐汤泡饭",
+        time: 14,
+        uses: ["番茄", "豆腐", "米饭", "青菜"],
+        tags: ["save", "light", "mediterranean"],
+        appliances: ["pan", "microwave"],
+        ingredients: [
+          ["熟米饭", 2, "碗"],
+          ["番茄", 2, "个"],
+          ["豆腐", 1, "盒"],
+          ["青菜", 250, "g"]
+        ],
+        steps: ["番茄切块煮出汤。", "放豆腐和青菜煮熟。", "每碗放少量米饭，再浇上热汤。"],
+        note: "汤多、油少，适合晚上继续复习。"
+      },
+      {
+        id: "steamed-egg-rice",
+        meal: "dinner",
+        name: "青菜蒸蛋配米饭",
+        time: 16,
+        uses: ["鸡蛋", "米饭", "青菜"],
+        tags: ["save", "light", "protein", "mediterranean"],
+        appliances: ["riceCooker", "microwave"],
+        ingredients: [
+          ["熟米饭", 2, "碗"],
+          ["鸡蛋", 4, "个"],
+          ["青菜", 280, "g"]
+        ],
+        steps: ["鸡蛋加等量温水打匀。", "蒸 10 分钟，或盖盘微波至凝固。", "青菜焯熟，和少量米饭一起吃。"],
+        note: "口感软、油量低，晚饭吃完不会太撑。"
+      },
+      {
+        id: "med-fish-tomato-stew",
+        meal: "dinner",
+        name: "番茄鱼片蔬菜汤配全麦面包",
+        time: 20,
+        uses: ["番茄", "青菜", "全麦面包"],
+        tags: ["protein", "light", "mediterranean"],
+        appliances: ["pan"],
+        ingredients: [
+          ["无刺鱼片", 320, "g"],
+          ["番茄", 3, "个"],
+          ["青菜", 250, "g"],
+          ["全麦面包", 4, "片"],
+          ["橄榄油", 0.5, "勺"]
+        ],
+        steps: ["番茄切块，用少量油炒软后加水。", "放入鱼片煮熟。", "最后加入青菜，配全麦面包。"],
+        note: "鱼片选择无刺冷冻品也可以，晚餐汤汁多、油量低。"
+      },
+      {
+        id: "med-chickpea-vegetable-soup",
+        meal: "dinner",
+        name: "鹰嘴豆番茄蔬菜汤",
+        time: 16,
+        uses: ["鹰嘴豆罐头", "番茄", "青菜", "全麦面包"],
+        tags: ["save", "light", "protein", "mediterranean"],
+        appliances: ["pan"],
+        ingredients: [
+          ["鹰嘴豆罐头", 1, "罐"],
+          ["番茄", 2, "个"],
+          ["青菜", 250, "g"],
+          ["胡萝卜", 1, "根"],
+          ["全麦面包", 4, "片"]
+        ],
+        steps: ["番茄和胡萝卜切小块煮 8 分钟。", "加入沥干的鹰嘴豆。", "最后放青菜，配全麦面包。"],
+        note: "一锅完成，豆类提供蛋白质和饱腹感。"
+      },
+      {
+        id: "med-chicken-tomato-sweet-potato",
+        meal: "dinner",
+        name: "番茄鸡肉蔬菜配红薯",
+        time: 20,
+        uses: ["鸡腿鸡胸", "番茄", "青菜", "红薯"],
+        tags: ["protein", "light", "steady", "mediterranean"],
+        appliances: ["pan", "airFryer", "microwave"],
+        ingredients: [
+          ["鸡腿或鸡胸", 280, "g"],
+          ["番茄", 2, "个"],
+          ["青菜", 250, "g"],
+          ["红薯", 2, "个"],
+          ["橄榄油", 0.5, "勺"]
+        ],
+        steps: ["红薯提前蒸熟后加热。", "鸡肉切薄片煎熟。", "放番茄和青菜快速翻炒，和红薯一起吃。"],
+        note: "把主食换成红薯，适合晚间学习前吃。"
+      },
+      {
+        id: "yogurt-fruit",
+        meal: "snack",
+        name: "酸奶水果加餐",
+        time: 2,
+        uses: ["酸奶", "香蕉"],
+        tags: ["quick", "mediterranean"],
+        appliances: [],
+        ingredients: [
+          ["酸奶", 2, "杯"],
+          ["香蕉或苹果", 2, "份"]
+        ],
+        steps: ["下午 3 到 4 点吃。", "不要加太多甜麦片，避免血糖波动太大。"],
+        note: "适合午饭到晚饭间隔长的学习日。"
+      },
+      {
+        id: "milk-nuts",
+        meal: "snack",
+        name: "牛奶坚果加餐",
+        time: 2,
+        uses: ["牛奶"],
+        tags: ["quick", "protein", "mediterranean"],
+        appliances: [],
+        ingredients: [
+          ["牛奶", 500, "ml"],
+          ["坚果", 25, "g"]
+        ],
+        steps: ["每人一杯牛奶。", "坚果一小把即可，不要边学边吃一大袋。"],
+        note: "适合下午或晚上饿的时候。"
+      },
+      {
+        id: "egg-banana",
+        meal: "snack",
+        name: "水煮蛋配香蕉",
+        time: 2,
+        uses: ["鸡蛋", "香蕉"],
+        tags: ["quick", "save"],
+        appliances: [],
+        ingredients: [
+          ["鸡蛋", 2, "个"],
+          ["香蕉", 2, "根"]
+        ],
+        steps: ["使用提前煮好的鸡蛋。", "每人一个鸡蛋，配半根到一根香蕉。"],
+        note: "比甜点更稳，适合长时间刷题。"
+      },
+      {
+        id: "sweet-potato-soy",
+        meal: "snack",
+        name: "小红薯配豆浆",
+        time: 3,
+        uses: ["红薯"],
+        tags: ["quick", "save", "steady", "mediterranean"],
+        appliances: ["microwave"],
+        ingredients: [
+          ["红薯", 2, "个"],
+          ["豆浆", 400, "ml"]
+        ],
+        steps: ["提前蒸熟红薯。", "加餐时红薯和豆浆分别加热。"],
+        note: "适合下午学习时间长、离晚饭还有两小时以上时。"
+      },
+      {
+        id: "banana-nuts",
+        meal: "snack",
+        name: "香蕉坚果小份",
+        time: 1,
+        uses: ["香蕉"],
+        tags: ["quick", "save", "mediterranean"],
+        appliances: [],
+        ingredients: [
+          ["香蕉", 2, "根"],
+          ["坚果", 20, "g"]
+        ],
+        steps: ["每人一根小香蕉。", "坚果按一小撮分好，不拿整袋上书桌。"],
+        note: "完全不用开火，分量固定后也不容易越吃越多。"
+      },
+      {
+        id: "cucumber-egg-snack",
+        meal: "snack",
+        name: "黄瓜条配水煮蛋",
+        time: 3,
+        uses: ["黄瓜", "鸡蛋"],
+        tags: ["quick", "save", "protein", "mediterranean"],
+        appliances: [],
+        ingredients: [
+          ["黄瓜", 1, "根"],
+          ["鸡蛋", 2, "个"]
+        ],
+        steps: ["黄瓜洗净切条。", "搭配提前煮好的鸡蛋，少量盐即可。"],
+        note: "不想吃甜味加餐时使用，清爽且有蛋白质。"
+      },
+      {
+        id: "oat-soy-cup",
+        meal: "snack",
+        name: "豆浆燕麦杯",
+        time: 5,
+        uses: ["燕麦"],
+        tags: ["quick", "save", "steady", "mediterranean"],
+        appliances: ["microwave"],
+        ingredients: [
+          ["燕麦", 60, "g"],
+          ["豆浆", 400, "ml"]
+        ],
+        steps: ["燕麦和豆浆混合。", "微波 2 到 3 分钟，中途搅一次。"],
+        note: "比饼干更顶饿，适合晚饭较晚的那一天。"
+      },
+      {
+        id: "med-apple-yogurt-walnut",
+        meal: "snack",
+        name: "苹果酸奶核桃杯",
+        time: 3,
+        uses: ["酸奶", "坚果"],
+        tags: ["quick", "mediterranean"],
+        appliances: [],
+        ingredients: [
+          ["酸奶", 2, "杯"],
+          ["苹果", 1, "个"],
+          ["坚果", 20, "g"]
+        ],
+        steps: ["苹果切小块。", "放入酸奶，撒上切碎的坚果。"],
+        note: "不额外加糖，水果本身的甜味已经足够。"
+      },
+      {
+        id: "med-hummus-cucumber-crackers",
+        meal: "snack",
+        name: "鹰嘴豆泥黄瓜配全麦脆饼",
+        time: 6,
+        uses: ["鹰嘴豆罐头", "黄瓜"],
+        tags: ["quick", "save", "protein", "mediterranean"],
+        appliances: [],
+        ingredients: [
+          ["鹰嘴豆罐头", 0.5, "罐"],
+          ["黄瓜", 1, "根"],
+          ["全麦脆饼", 8, "片"],
+          ["橄榄油", 0.3, "勺"]
+        ],
+        steps: ["鹰嘴豆沥干压成泥。", "加少量橄榄油、盐和黑胡椒。", "黄瓜切条，与全麦脆饼一起蘸着吃。"],
+        note: "鹰嘴豆泥可提前做好，冷藏后两天内吃完。"
+      }
+    ];
+
+    const dayNames = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"];
+    const mealOrder = ["breakfast", "lunch", "dinner", "snack"];
+    const mealLabels = {
+      breakfast: "早餐",
+      lunch: "午餐",
+      dinner: "晚餐",
+      snack: "加餐"
+    };
+
+    const mealShortLabels = {
+      breakfast: "早",
+      lunch: "午",
+      dinner: "晚",
+      snack: "加"
+    };
+
+    const mealIcons = {
+      breakfast: '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11h16"/><path d="M7 11V8a5 5 0 0 1 10 0v3"/><path d="M6 15h12"/><path d="M8 19h8"/></svg>',
+      lunch: '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/><path d="M12 8v8"/></svg>',
+      dinner: '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v7a4 4 0 0 0 8 0V4"/><path d="M8 4v16"/><path d="M18 4v16"/><path d="M15 4h6"/></svg>',
+      snack: '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10h10"/><path d="M8 6h8"/><path d="M6 14h12"/><path d="M9 18h6"/></svg>'
+    };
+
+    const categoryLabels = {
+      staple: "主食",
+      protein: "蛋白质",
+      vegetable: "蔬菜",
+      fruit: "水果",
+      dairy: "奶类加餐",
+      condiment: "调味常备",
+      emergency: "应急食品",
+      other: "其他"
+    };
+
+    const ingredientCategory = {
+      "熟米饭": "staple",
+      "米饭": "staple",
+      "挂面": "staple",
+      "燕麦": "staple",
+      "全麦面包": "staple",
+      "全麦卷饼": "staple",
+      "全麦意面": "staple",
+      "全麦脆饼": "staple",
+      "馒头或包子": "staple",
+      "红薯": "staple",
+      "鸡蛋": "protein",
+      "水浸金枪鱼罐头": "protein",
+      "鹰嘴豆罐头": "protein",
+      "三文鱼": "protein",
+      "无刺鱼片": "protein",
+      "豆腐": "protein",
+      "肉末": "protein",
+      "鸡腿或鸡胸": "protein",
+      "鸡腿鸡胸": "protein",
+      "速冻水饺或馄饨": "emergency",
+      "青菜": "vegetable",
+      "番茄": "vegetable",
+      "黄瓜": "vegetable",
+      "胡萝卜": "vegetable",
+      "西兰花": "vegetable",
+      "紫菜": "vegetable",
+      "香蕉": "fruit",
+      "香蕉或苹果": "fruit",
+      "苹果": "fruit",
+      "牛奶": "dairy",
+      "酸奶": "dairy",
+      "豆浆": "dairy",
+      "坚果": "other",
+      "生抽": "condiment",
+      "香油": "condiment",
+      "橄榄油": "condiment"
+    };
+
+    const ingredientAliases = {
+      "熟米饭": ["米饭"],
+      "鸡腿或鸡胸": ["鸡腿鸡胸"],
+      "香蕉或苹果": ["香蕉"],
+      "馒头或包子": ["米饭", "挂面"]
+    };
+
+    const preferenceAvoidWords = {
+      noMilk: ["牛奶", "酸奶"],
+      noSpicy: ["辣", "辣椒", "辣酱"]
+    };
+
+    const dietStyleLabels = {
+      balanced: "中式省时",
+      mediterranean: "地中海风格",
+      mixed: "中式与地中海混合"
+    };
+
+    let currentPlan = [];
+    let currentTab = 0;
+    let seed = Date.now();
+
+    function checkedValues(containerId) {
+      return Array.from(document.querySelectorAll(`#${containerId} input:checked`)).map(input => input.value);
+    }
+
+    function getSettings() {
+      return {
+        mode: document.querySelector('input[name="mode"]:checked').value,
+        people: Math.max(1, Math.min(8, Number(document.getElementById("people").value) || 2)),
+        cookTime: Number(document.getElementById("cookTime").value),
+        budget: document.getElementById("budget").value,
+        dietStyle: document.getElementById("dietStyle").value,
+        intensity: document.getElementById("intensity").value,
+        preferences: checkedValues("preferenceChecks"),
+        appliances: checkedValues("applianceChecks"),
+        pantry: checkedValues("pantryChecks"),
+        avoid: document.getElementById("avoid").value.trim()
+      };
+    }
+
+    function hasAny(text, words) {
+      if (!text) return false;
+      return words.some(word => text.includes(word));
+    }
+
+    function avoidWordsFor(settings) {
+      const typed = settings.avoid ? settings.avoid.split(/[，,、\s]+/).filter(Boolean) : [];
+      const preferenceWords = (settings.preferences || []).flatMap(key => preferenceAvoidWords[key] || []);
+      return [...new Set([...typed, ...preferenceWords])];
+    }
+
+    function canonicalIngredient(name) {
+      if (name === "熟米饭") return "米饭";
+      if (name === "鸡腿或鸡胸") return "鸡腿鸡胸";
+      if (name === "香蕉或苹果") return "香蕉";
+      if (name === "馒头或包子") return "主食";
+      return name;
+    }
+
+    function ingredientCovered(name, pantry) {
+      if (pantry.has(name)) return true;
+      return (ingredientAliases[name] || []).some(alias => pantry.has(alias));
+    }
+
+    function dishConflicts(dish, settings) {
+      const avoidWords = avoidWordsFor(settings);
+      if (!avoidWords.length) return false;
+      const searchable = dish.name + dish.uses.join("") + dish.ingredients.map(item => item[0]).join("");
+      return hasAny(searchable, avoidWords);
+    }
+
+    function stableHash(value) {
+      return Array.from(value).reduce((hash, char) => ((hash * 31) + char.charCodeAt(0)) >>> 0, 7);
+    }
+
+    function scoreDish(dish, settings, dayIndex, usageCounts, tunaCount, plannedIngredients, previousDishId) {
+      let score = 0;
+      const pantry = new Set(settings.pantry);
+      dish.uses.forEach(item => {
+        if (ingredientCovered(item, pantry)) score += 9;
+        if (plannedIngredients.has(canonicalIngredient(item))) score += 2;
+      });
+      if (dish.time <= settings.cookTime) score += 16;
+      if (dish.time > settings.cookTime) score -= (dish.time - settings.cookTime) * 2.5;
+      if (settings.budget === "save" && dish.tags.includes("save")) score += 8;
+      if (settings.budget === "protein" && dish.tags.includes("protein")) score += 8;
+      if (settings.dietStyle === "mediterranean" && dish.tags.includes("mediterranean")) score += 24;
+      if (settings.dietStyle === "mixed" && dish.tags.includes("mediterranean")) score += 7;
+      if (settings.intensity === "long" && dish.tags.includes("steady")) score += 6;
+      if (settings.intensity === "light" && dish.tags.includes("light")) score += 5;
+      if (settings.appliances.length && dish.appliances.length) {
+        const canCook = dish.appliances.some(appliance => settings.appliances.includes(appliance));
+        if (!canCook) score -= 18;
+      }
+      const usageCount = usageCounts.get(dish.id) || 0;
+      if (settings.mode === "week" && usageCount === 0) score += 14;
+      score -= usageCount * 48;
+      if (previousDishId === dish.id) score -= 100;
+      if (dish.tags.includes("tuna") && tunaCount >= 2) score -= 35;
+      if ((settings.preferences || []).includes("limitTuna") && dish.tags.includes("tuna") && tunaCount >= 1) score -= 24;
+      if ((settings.preferences || []).includes("lessOil") && /炒|煎|炸/.test(dish.name)) score -= 4;
+      if (dishConflicts(dish, settings)) score -= 180;
+      score += pseudoRandom(stableHash(dish.id) + dayIndex * 97) * 6;
+      score += dayIndex % 2 === 0 ? dish.time <= 15 ? 2 : 0 : 0;
+      return score;
+    }
+
+    function pseudoRandom(value) {
+      const x = Math.sin(seed + value * 999) * 10000;
+      return x - Math.floor(x);
+    }
+
+    function chooseDish(meal, settings, dayIndex, usageCounts, tunaCount, plannedIngredients, previousDishId) {
+      let candidates = dishData.filter(dish => dish.meal === meal);
+      const allowed = candidates.filter(dish => !dishConflicts(dish, settings));
+      if (allowed.length) candidates = allowed;
+      if (settings.dietStyle === "mediterranean") {
+        const mediterranean = candidates.filter(dish => dish.tags.includes("mediterranean"));
+        if (mediterranean.length) candidates = mediterranean;
+      }
+
+      if (meal === "lunch" && dayIndex === 0 && settings.pantry.includes("水浸金枪鱼罐头")) {
+        const tuna = candidates.find(dish => dish.id === "tuna-rice");
+        if (tuna && scoreDish(tuna, settings, dayIndex, usageCounts, tunaCount, plannedIngredients, previousDishId) > -80) return tuna;
+      }
+
+      const scored = candidates
+        .map(dish => ({
+          dish,
+          usageCount: usageCounts.get(dish.id) || 0,
+          score: scoreDish(dish, settings, dayIndex, usageCounts, tunaCount, plannedIngredients, previousDishId)
+        }))
+        .sort((a, b) => b.score - a.score);
+      const unused = settings.mode === "week" ? scored.filter(item => item.usageCount === 0) : [];
+      return (unused.length ? unused : scored)[0].dish;
+    }
+
+    function generatePlan() {
+      const settings = getSettings();
+      const days = settings.mode === "week" ? 7 : 1;
+      const usageCounts = new Map();
+      const plannedIngredients = new Set();
+      const previousByMeal = {};
+      let tunaCount = 0;
+      currentPlan = [];
+
+      for (let i = 0; i < days; i += 1) {
+        const dayMeals = {};
+        mealOrder.forEach(meal => {
+          const dish = chooseDish(meal, settings, i, usageCounts, tunaCount, plannedIngredients, previousByMeal[meal]);
+          dayMeals[meal] = dish;
+          usageCounts.set(dish.id, (usageCounts.get(dish.id) || 0) + 1);
+          previousByMeal[meal] = dish.id;
+          dish.uses.forEach(item => plannedIngredients.add(canonicalIngredient(item)));
+          dish.ingredients.forEach(([name]) => plannedIngredients.add(canonicalIngredient(name)));
+          if (dish.tags.includes("tuna")) tunaCount += 1;
+        });
+        currentPlan.push({
+          label: settings.mode === "week" ? dayNames[i] : "今天",
+          meals: dayMeals
+        });
+      }
+
+      currentTab = 0;
+      render(settings);
+      localStorage.setItem("kaoyanMealSettings", JSON.stringify(settings));
+    }
+
+    function scaledQuantity(qty, unit, people) {
+      const factor = people / 2;
+      const value = qty * factor;
+      if (unit === "g") return Math.round(value / 10) * 10;
+      if (unit === "ml") return Math.round(value / 50) * 50;
+      if (["个", "根", "罐", "杯", "片", "份", "盒", "小包"].includes(unit)) return Math.ceil(value);
+      if (unit === "碗") return Math.round(value * 2) / 2;
+      if (unit === "勺") return Math.round(value * 10) / 10;
+      if (unit === "人份") return Math.ceil(value);
+      return Math.round(value * 10) / 10;
+    }
+
+    function formatIngredient(item, people) {
+      const [name, qty, unit] = item;
+      return `${name} ${scaledQuantity(qty, unit, people)}${unit}`;
+    }
+
+    function buildStats(settings) {
+      const dishes = currentPlan.flatMap(day => Object.values(day.meals));
+      const totalTime = dishes.reduce((sum, dish) => sum + dish.time, 0);
+      const avgTime = Math.round(totalTime / dishes.length);
+      const uniqueDishes = new Set(dishes.map(dish => dish.id)).size;
+      const shopping = aggregateIngredients(settings).needToBuy.length;
+      return [
+        ["人数", `${settings.people} 人`],
+        ["平均单餐", `${avgTime} 分钟`],
+        ["不同菜式", `${uniqueDishes} 种`],
+        ["待买食材", `${shopping} 项`]
+      ];
+    }
+
+    function aggregateIngredients(settings) {
+      const all = new Map();
+      currentPlan.forEach(day => {
+        Object.values(day.meals).forEach(dish => {
+          dish.ingredients.forEach(([name, qty, unit]) => {
+            const key = `${name}|${unit}`;
+            const value = scaledQuantity(qty, unit, settings.people);
+            all.set(key, {
+              name,
+              unit,
+              qty: (all.get(key)?.qty || 0) + value
+            });
+          });
+        });
+      });
+
+      const pantry = new Set(settings.pantry);
+      const staples = new Set(["生抽", "香油", "紫菜"]);
+      const items = Array.from(all.values()).sort((a, b) => a.name.localeCompare(b.name, "zh-CN"));
+      return {
+        all: items,
+        needToBuy: items.filter(item => !ingredientCovered(item.name, pantry) && !staples.has(item.name))
+      };
+    }
+
+    function categoryFor(name) {
+      return ingredientCategory[name] || ingredientCategory[canonicalIngredient(name)] || "other";
+    }
+
+    function groupItems(items) {
+      return items.reduce((groups, item) => {
+        const category = categoryFor(item.name);
+        if (!groups[category]) groups[category] = [];
+        groups[category].push(item);
+        return groups;
+      }, {});
+    }
+
+    function shoppingGroupHtml(items, checklist) {
+      if (!items.length) return "<p class=\"hint\">按当前勾选食材看，主要食材基本够用。</p>";
+      const groups = groupItems(items);
+      const order = ["staple", "protein", "vegetable", "fruit", "dairy", "emergency", "condiment", "other"];
+      return `
+        <div class="grouped-list">
+          ${order.filter(key => groups[key]).map(key => `
+            <div class="shopping-group">
+              <h4>${categoryLabels[key]}</h4>
+              ${groups[key].map(item => checklist
+                ? `<label class="check-shopping"><input type="checkbox" /> <span>${item.name} ${roundDisplay(item.qty)}${item.unit}</span></label>`
+                : `<div>${item.name} ${roundDisplay(item.qty)}${item.unit}</div>`
+              ).join("")}
+            </div>
+          `).join("")}
+        </div>
+      `;
+    }
+
+    function dishReason(dish, settings) {
+      const pantry = new Set(settings.pantry);
+      const available = dish.uses.filter(item => ingredientCovered(item, pantry));
+      const reasons = [];
+      if (available.length) reasons.push(`用到家里已有：${available.slice(0, 3).join("、")}`);
+      if (dish.time <= 12) reasons.push("做法很快");
+      if (dish.tags.includes("protein")) reasons.push("蛋白质更足");
+      if (dish.tags.includes("save")) reasons.push("成本较低");
+      if (dish.tags.includes("light")) reasons.push("晚间负担轻");
+      if (dish.tags.includes("mediterranean") && settings.dietStyle !== "balanced") reasons.push("符合所选地中海饮食风格");
+      return reasons.length ? reasons.join("；") : "按时间、主食、蛋白质和蔬菜平衡选择。";
+    }
+
+    function dayBalance(day, settings) {
+      const totals = { staple: 0, protein: 0, vegetable: 0, fruit: 0, dairy: 0 };
+      Object.values(day.meals).forEach(dish => {
+        dish.ingredients.forEach(([name, qty, unit]) => {
+          const category = categoryFor(name);
+          const amount = scaledQuantity(qty, unit, settings.people);
+          if (totals[category] !== undefined) totals[category] += amount;
+        });
+      });
+      return [
+        ["主食", totals.staple > 0 ? "已安排" : "偏少"],
+        ["蛋白质", totals.protein >= settings.people * 3 ? "较充足" : "需留意"],
+        ["蔬菜水果", totals.vegetable + totals.fruit >= settings.people * 250 ? "较充足" : "可加一份"],
+        ["晚间负担", Object.values(day.meals).some(dish => dish.tags.includes("light")) ? "较轻" : "正常"]
+      ];
+    }
+
+    function balanceCardsHtml(day, settings) {
+      return `
+        <div class="balance-grid">
+          ${dayBalance(day, settings).map(([label, value]) => `
+            <div class="balance-card">
+              <strong>${value}</strong>
+              <span>${label}</span>
+            </div>
+          `).join("")}
+        </div>
+      `;
+    }
+
+    function buildPrepTasks(settings) {
+      const shopping = aggregateIngredients(settings);
+      const all = shopping.all;
+      const findQty = names => all
+        .filter(item => names.includes(item.name) || names.includes(canonicalIngredient(item.name)))
+        .reduce((sum, item) => sum + Number(item.qty || 0), 0);
+      const tasks = [];
+      const rice = findQty(["熟米饭", "米饭"]);
+      const eggs = findQty(["鸡蛋"]);
+      const greens = findQty(["青菜", "黄瓜", "番茄", "胡萝卜"]);
+      const tuna = findQty(["水浸金枪鱼罐头"]);
+      if (rice) tasks.push(`主食：提前煮一锅米饭，至少覆盖 ${roundDisplay(rice)}碗；分盒冷藏，2 天内吃完。`);
+      if (eggs) tasks.push(`鸡蛋：一次煮 ${Math.min(12, Math.ceil(eggs))} 个，早餐和加餐直接取用。`);
+      if (greens) tasks.push("蔬菜：绿叶菜洗净沥干，黄瓜和番茄现切；胡萝卜可提前焯水。");
+      if (tuna) tasks.push(`金枪鱼：预计用 ${roundDisplay(tuna)}罐，开罐后沥干；没吃完要换密封盒冷藏。`);
+      if (settings.mode === "week") tasks.push("周中复盘一次冰箱库存，优先消耗已切开的蔬菜和豆腐。");
+      return tasks;
+    }
+
+    function selectDay(index, settings, focusTab = false) {
+      currentTab = Math.max(0, Math.min(currentPlan.length - 1, index));
+      const tabs = document.getElementById("tabs");
+      tabs.querySelectorAll(".tab").forEach((tab, tabIndex) => {
+        tab.setAttribute("aria-selected", String(tabIndex === currentTab));
+      });
+      renderDay(settings);
+      const activeTab = tabs.querySelector(`[data-tab="${currentTab}"]`);
+      if (activeTab) {
+        const left = activeTab.offsetLeft;
+        const right = left + activeTab.offsetWidth;
+        if (left < tabs.scrollLeft) tabs.scrollLeft = Math.max(0, left - 12);
+        if (right > tabs.scrollLeft + tabs.clientWidth) tabs.scrollLeft = right - tabs.clientWidth + 12;
+        if (focusTab) activeTab.focus();
+      }
+    }
+
+    function renderTabs(settings) {
+      const tabs = document.getElementById("tabs");
+      const isWeek = settings.mode === "week";
+      tabs.classList.toggle("week-tabs", isWeek);
+      tabs.setAttribute("aria-label", isWeek ? "一周总览，选择一天查看详细做法" : "日期");
+      tabs.innerHTML = currentPlan.map((day, index) => {
+        if (!isWeek) {
+          return `<button class="tab" type="button" role="tab" aria-selected="${index === currentTab}" data-tab="${index}">${day.label}</button>`;
+        }
+        const totalTime = mealOrder.reduce((sum, meal) => sum + day.meals[meal].time, 0);
+        return `
+          <button class="tab week-tab" type="button" role="tab" aria-selected="${index === currentTab}" aria-label="查看${day.label}详情" data-tab="${index}" data-testid="week-day-${index}">
+            <span class="tab-top"><strong>${day.label}</strong><small>${totalTime} 分</small></span>
+            ${mealOrder.map(meal => `
+              <span class="tab-line"><b>${mealShortLabels[meal]}</b><span>${day.meals[meal].name}</span></span>
+            `).join("")}
+          </button>
+        `;
+      }).join("");
+
+      tabs.querySelectorAll(".tab").forEach(tab => {
+        tab.addEventListener("click", () => selectDay(Number(tab.dataset.tab), settings));
+        tab.addEventListener("keydown", event => {
+          if (!isWeek || !["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+          event.preventDefault();
+          const offset = event.key === "ArrowRight" ? 1 : -1;
+          selectDay(currentTab + offset, settings, true);
+        });
+      });
+    }
+
+    function render(settings) {
+      document.getElementById("resultTitle").textContent = settings.mode === "week" ? "一周食谱总览" : "今日食谱";
+      document.getElementById("resultSummary").textContent = `按 ${settings.people} 人、单餐 ${settings.cookTime} 分钟以内、${dietStyleLabels[settings.dietStyle] || dietStyleLabels.balanced}、${settings.budget === "save" ? "尽量省钱" : settings.budget === "protein" ? "蛋白质多一点" : "省事和营养平衡"} 生成。`;
+
+      document.getElementById("stats").innerHTML = buildStats(settings).map(([label, value]) => `
+        <div class="stat">
+          <strong>${value}</strong>
+          <span>${label}</span>
+        </div>
+      `).join("");
+
+      renderTabs(settings);
+      renderDay(settings);
+    }
+
+    function alternativeDishes(meal, currentDish, settings, limit = 2) {
+      const usageCounts = new Map();
+      const plannedIngredients = new Set();
+      let tunaCount = 0;
+      currentPlan.forEach(day => {
+        mealOrder.forEach(mealKey => {
+          const dish = day.meals[mealKey];
+          usageCounts.set(dish.id, (usageCounts.get(dish.id) || 0) + 1);
+          dish.ingredients.forEach(([name]) => plannedIngredients.add(canonicalIngredient(name)));
+          if (dish.tags.includes("tuna")) tunaCount += 1;
+        });
+      });
+      usageCounts.set(currentDish.id, Math.max(0, (usageCounts.get(currentDish.id) || 1) - 1));
+      if (currentDish.tags.includes("tuna")) tunaCount = Math.max(0, tunaCount - 1);
+
+      let candidates = dishData.filter(dish => dish.meal === meal && dish.id !== currentDish.id && !dishConflicts(dish, settings));
+      if (settings.dietStyle === "mediterranean") {
+        const mediterranean = candidates.filter(dish => dish.tags.includes("mediterranean"));
+        if (mediterranean.length) candidates = mediterranean;
+      }
+      const previousDishId = currentTab > 0 ? currentPlan[currentTab - 1].meals[meal].id : null;
+      const scored = candidates.map(dish => ({
+        dish,
+        used: usageCounts.get(dish.id) || 0,
+        score: scoreDish(dish, settings, currentTab, usageCounts, tunaCount, plannedIngredients, previousDishId)
+      })).sort((a, b) => b.score - a.score);
+      const unused = scored.filter(item => item.used === 0);
+      const used = scored.filter(item => item.used > 0);
+      return [...unused, ...used].slice(0, limit).map(item => item.dish);
+    }
+
+    function swapDish(meal, settings) {
+      const day = currentPlan[currentTab];
+      if (!day) return;
+      const nextDish = alternativeDishes(meal, day.meals[meal], settings, 1)[0];
+      if (!nextDish) return;
+      day.meals[meal] = nextDish;
+      seed = Date.now();
+      render(settings);
+    }
+
+    function renderDay(settings) {
+      const day = currentPlan[currentTab];
+      const result = document.getElementById("result");
+      if (!day) {
+        result.innerHTML = '<div class="empty">还没有生成食谱。</div>';
+        return;
+      }
+
+      const mealsHtml = mealOrder.map(meal => {
+        const dish = day.meals[meal];
+        const alternatives = alternativeDishes(meal, dish, settings, 2);
+        return `
+          <article class="meal" data-meal="${meal}">
+            <div class="meal-head">
+              <div class="meal-icon" aria-hidden="true">${mealIcons[meal]}</div>
+              <div class="meal-title">
+                <h3>${mealLabels[meal]}：${dish.name}</h3>
+                <span class="${dish.tags.includes("mediterranean") ? "style-label" : ""}">${dish.tags.includes("tuna") ? "使用金枪鱼罐头，注意沥干" : dish.tags.includes("mediterranean") ? "地中海风格：蔬菜、全谷物、豆类或鱼类优先" : "适合备考期的省时组合"}</span>
+              </div>
+              <div class="meal-actions">
+                <div class="time-badge">${dish.time} 分钟</div>
+                <button class="swap-btn" type="button" data-swap-meal="${meal}" title="更换${mealLabels[meal]}">↻ 换一道</button>
+              </div>
+            </div>
+            <div class="meal-body">
+              <div>
+                <p class="mini-title">食材用量</p>
+                <ul class="ingredient-list">
+                  ${dish.ingredients.map(item => `<li>${formatIngredient(item, settings.people)}</li>`).join("")}
+                </ul>
+                <div class="note-box">${dish.note}</div>
+                <div class="reason-box">安排理由：${dishReason(dish, settings)}</div>
+                ${alternatives.length ? `<div class="alternative-box"><strong>备选</strong><span>${alternatives.map(item => `${item.name}（${item.time} 分钟）`).join("；")}</span></div>` : ""}
+              </div>
+              <div>
+                <p class="mini-title">做法</p>
+                <ol class="step-list">
+                  ${dish.steps.map(step => `<li>${step}</li>`).join("")}
+                </ol>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join("");
+
+      const shopping = aggregateIngredients(settings);
+      const prepTasks = buildPrepTasks(settings);
+      const isWeek = settings.mode === "week";
+      result.innerHTML = `
+        <div class="day-detail-head" data-testid="day-detail">
+          <div>
+            <span class="detail-kicker">${isWeek ? `第 ${currentTab + 1} 天 / 7` : "今日安排"}</span>
+            <h3>${day.label}详细做法</h3>
+          </div>
+          ${isWeek ? `
+            <div class="day-nav" aria-label="切换日期">
+              <button type="button" id="prevDayBtn" title="上一天" aria-label="上一天" ${currentTab === 0 ? "disabled" : ""}>←</button>
+              <button type="button" id="nextDayBtn" title="下一天" aria-label="下一天" ${currentTab === currentPlan.length - 1 ? "disabled" : ""}>→</button>
+            </div>
+          ` : ""}
+        </div>
+        ${balanceCardsHtml(day, settings)}
+        <div class="day-grid">${mealsHtml}</div>
+        <div class="two-columns">
+          <section class="plain-block">
+            <h3>${isWeek ? "全周食材汇总" : "本日用到的食材"}</h3>
+            ${shoppingGroupHtml(shopping.all, false)}
+          </section>
+          <section class="plain-block">
+            <h3>${isWeek ? "全周可能需要购买" : "可能需要购买"}</h3>
+            ${shoppingGroupHtml(shopping.needToBuy, true)}
+          </section>
+        </div>
+        <div class="two-columns">
+          <section class="plain-block">
+            <h3>备餐任务</h3>
+            <ol class="prep-list">
+              ${prepTasks.map(task => `<li>${task}</li>`).join("")}
+            </ol>
+          </section>
+          <section class="plain-block">
+            <h3>执行提醒</h3>
+            <ol class="prep-list">
+              <li>午餐优先吃扎实，晚餐优先清淡，避免晚上学习犯困。</li>
+              <li>如果某餐来不及做，优先保留“主食 + 蛋白质 + 蔬菜”的结构。</li>
+              <li>打印后可以直接勾选采购项，买菜时不用重新整理。</li>
+            </ol>
+          </section>
+        </div>
+      `;
+
+      document.getElementById("prevDayBtn")?.addEventListener("click", () => selectDay(currentTab - 1, settings));
+      document.getElementById("nextDayBtn")?.addEventListener("click", () => selectDay(currentTab + 1, settings));
+      result.querySelectorAll("[data-swap-meal]").forEach(button => {
+        button.addEventListener("click", () => swapDish(button.dataset.swapMeal, settings));
+      });
+    }
+
+    function roundDisplay(value) {
+      return Number.isInteger(value) ? value : value.toFixed(1).replace(/\.0$/, "");
+    }
+
+    function planText(settings) {
+      const lines = [];
+      lines.push(settings.mode === "week" ? "一周备考食谱" : "今日备考食谱");
+      lines.push(`人数：${settings.people} 人；单餐时间：${settings.cookTime} 分钟以内；饮食风格：${dietStyleLabels[settings.dietStyle] || dietStyleLabels.balanced}`);
+      currentPlan.forEach(day => {
+        lines.push("");
+        lines.push(day.label);
+        ["breakfast", "lunch", "dinner", "snack"].forEach(meal => {
+          const dish = day.meals[meal];
+          lines.push(`${mealLabels[meal]}：${dish.name}（约 ${dish.time} 分钟）`);
+          lines.push(`食材：${dish.ingredients.map(item => formatIngredient(item, settings.people)).join("；")}`);
+          lines.push(`安排理由：${dishReason(dish, settings)}`);
+          lines.push(`做法：${dish.steps.join(" ")}`);
+        });
+      });
+      const shopping = aggregateIngredients(settings);
+      lines.push("");
+      lines.push("可能需要购买：");
+      if (shopping.needToBuy.length) {
+        const groups = groupItems(shopping.needToBuy);
+        ["staple", "protein", "vegetable", "fruit", "dairy", "emergency", "condiment", "other"].forEach(key => {
+          if (!groups[key]) return;
+          lines.push(`${categoryLabels[key]}：${groups[key].map(item => `${item.name} ${roundDisplay(item.qty)}${item.unit}`).join("；")}`);
+        });
+      } else {
+        lines.push("主要食材基本够用。");
+      }
+      lines.push("");
+      lines.push("备餐任务：");
+      buildPrepTasks(settings).forEach(task => lines.push(`- ${task}`));
+      return lines.join("\n");
+    }
+
+    function restoreSettings() {
+      const saved = localStorage.getItem("kaoyanMealSettings");
+      if (!saved) return;
+      try {
+        const settings = JSON.parse(saved);
+        document.querySelector(`input[name="mode"][value="${settings.mode || "day"}"]`).checked = true;
+        document.getElementById("people").value = settings.people || 2;
+        document.getElementById("cookTime").value = settings.cookTime || 20;
+        document.getElementById("budget").value = settings.budget || "save";
+        document.getElementById("dietStyle").value = settings.dietStyle || "balanced";
+        document.getElementById("intensity").value = settings.intensity || "normal";
+        document.getElementById("avoid").value = settings.avoid || "";
+        setChecked("preferenceChecks", settings.preferences || ["lessOil", "noSpicy", "limitTuna"]);
+        setChecked("applianceChecks", settings.appliances || []);
+        setChecked("pantryChecks", settings.pantry || []);
+      } catch (error) {
+        localStorage.removeItem("kaoyanMealSettings");
+      }
+    }
+
+    function setChecked(containerId, values) {
+      const set = new Set(values);
+      document.querySelectorAll(`#${containerId} input`).forEach(input => {
+        input.checked = set.has(input.value);
+      });
+    }
+
+    function showCopied() {
+      const note = document.getElementById("copyNote");
+      note.classList.add("show");
+      window.setTimeout(() => note.classList.remove("show"), 1600);
+    }
+
+    document.getElementById("plannerForm").addEventListener("submit", event => {
+      event.preventDefault();
+      seed = Date.now();
+      generatePlan();
+    });
+
+    document.getElementById("copyBtn").addEventListener("click", async () => {
+      const settings = getSettings();
+      const text = planText(settings);
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch (error) {
+        const area = document.createElement("textarea");
+        area.value = text;
+        document.body.appendChild(area);
+        area.select();
+        document.execCommand("copy");
+        area.remove();
+      }
+      showCopied();
+    });
+
+    document.getElementById("printBtn").addEventListener("click", () => window.print());
+
+    restoreSettings();
+    generatePlan();
+  </script>
+</body>
+</html>
